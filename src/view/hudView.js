@@ -65,6 +65,9 @@ export function initHud(state, actions) {
   // evita foco no botão: Espaço/Enter não repetem o clique
   hud.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
   ui.block.addEventListener('click', () => actions.press('Space'));
+  for (const button of hud.querySelectorAll('[data-item]')) {
+    button.addEventListener('click', () => actions.item(button.dataset.item));
+  }
   ui.mute.addEventListener('click', () => {
     state.audioMuted = !state.audioMuted;
     saveAudioMuted(state.audioMuted);

@@ -6,7 +6,9 @@ import {
 } from './view/stageView.js';
 import {
   updateCombat, triggerPlayerSkill, executePlayerSkillImpact, triggerBloodGamble, pressParry,
+  useItemInCombat, finalizeCombatVictory,
 } from './systems/combat.js';
+import { ITEMS } from './data/items.js';
 import { getAvailableAttackSkills, BLOCK_SKILL_ID } from './data/skills.js';
 import { initHitboxDebug } from './view/hitboxDebug.js';
 import { initHud } from './view/hudView.js';
@@ -20,6 +22,9 @@ const RUN_MODES = ['EXPLORE', 'COMBAT', 'EVENT'];
 const LIMB_BY_DIGIT = ['head', 'torso', 'rightArm', 'leftArm', 'legs'];
 const CHOREO_STOP = ['DEATH', 'VICTORY', 'STRATUM_CLEAR', 'MENU'];
 const SKILL_KEYS = { KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R' };
+const ITEM_KEYS = {
+  KeyZ: ITEMS.bandagem.id, KeyX: ITEMS.ferro_cauterizar.id, KeyC: ITEMS.elixir_luz.id,
+};
 
 const root = document.getElementById('game-root');
 const state = createInitialState();
@@ -55,9 +60,9 @@ const combatFx = {
   onPlayerDeath() {
     triggerFlash('dark');
   },
-  // tela de loot/vitória: fase futura; aqui só encerra o ATB
   onCombatVictory() {
     state.combat.submode = 'VICTORY';
+    finalizeCombatVictory(state);
   },
   onEnemyAttack(skill, impact, done) {
     return startEnemyAttackChoreo(skill, impact, done);
@@ -136,6 +141,11 @@ function useSkillByKey(code) {
     if (pressParry(state, combatFx)) return;
     if (state.qte?.justFinishedGuard > 0) return; // toque atrasado não vira bloqueio
   }
+  const itemKey = ITEM_KEYS[code];
+  if (itemKey) {
+    useItemInCombat(state, itemKey, combatFx);
+    return;
+  }
   const key = SKILL_KEYS[code];
   const id = code === 'Space'
     ? BLOCK_SKILL_ID
@@ -161,6 +171,7 @@ const renderHud = initHud(state, {
   press: useSkillByKey,
   parry: () => pressParry(state, combatFx),
   gamble: () => triggerBloodGamble(state, combatFx),
+  item: (id) => useItemInCombat(state, id, combatFx),
 });
 
 document.addEventListener('visibilitychange', () => { lastTime = performance.now(); });

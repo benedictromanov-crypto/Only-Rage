@@ -1,6 +1,7 @@
 // Resolução do ataque inimigo: aparo, aposta de sangue e impacto. Lógica pura, zero DOM.
 import { clamp, addLog } from '../state.js';
 import { startQTE, updateQTE, pressQTE } from './qte.js';
+import { getGraftBonuses } from '../data/items.js';
 
 const STRESS_MAX = 200;
 const COLLAPSE_AT = 185;
@@ -25,9 +26,8 @@ const ADVANTAGE = {
   high_stress: (p) => p.estresse >= HIGH_STRESS,
 };
 
-// enxertos ainda sem dados: soma 0 até a fase deles
-export const graftBonus = (player, stat) => Object.values(player.grafts)
-  .reduce((sum, g) => sum + (g?.[stat] ?? 0), 0);
+const GRAFT_STAT = { blockBonus: 'bonusBlockChance', dmgBonus: 'bonusDmg', severBonus: 'bonusSever' };
+export const graftBonus = (player, stat) => getGraftBonuses(player)[GRAFT_STAT[stat]] ?? 0;
 
 export const addStressRaw = (player, amount) => { // Fase 15: trocar por addStress
   player.estresse = clamp(0, STRESS_MAX, player.estresse + amount);

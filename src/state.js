@@ -34,7 +34,7 @@ export function createInitialState(difficultyMode = 'puro') {
       bleedTickAccum: 0,
       limbs: { eye: limb(), rightArm: limb(), leftArm: limb(), legs: limb() },
       inventory: { espada_enferrujada: 1, bandagem: 2, elixir_luz: 1, moeda_osso: 1, ferro_cauterizar: 0 },
-      grafts: { eye: null, rightArm: null, leftArm: null, legs: null },
+      grafts: { eye: null, rightArm: 'enxerto_braco_carcereiro', leftArm: null, legs: null },
     },
     enemy: null,
     combat: {},
