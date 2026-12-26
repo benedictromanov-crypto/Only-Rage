@@ -9,7 +9,7 @@ Checklist de fases (20 no total).
 - [x] Fase 5/20 — `src/data/enemies.js`: Carcereiro da Fenda (4 habilidades, HP oculto por membro) + `spawnEnemy`, `pickEnemyForFloor`, `pickBossForFloor` com escala por stratum
 - [x] Fase 6/20 — Camadas do inimigo (`src/view/enemyStage.js`, reexportado por `stageView.js`), mira 1–5 e calibrador `?debug=hitbox` (`src/view/hitboxDebug.js`)
 - [x] Fase 7/20 — `src/view/attackCanvas.js`: motor canvas HiDPI de golpes e partículas de sangue (`src/view/canvasBlood.js`) em `gameDt`
-- [ ] Fase 8/20
+- [x] Fase 8/20 — Coreografia em 1ª pessoa (`src/view/stageView.js`): dash, impacto, hold em `gameDt`, recuo, ataque inimigo e `resetCameraChoreo`; `updateCameraChoreo` no loop de `src/main.js`
 - [ ] Fase 9/20
 - [ ] Fase 10/20
 - [ ] Fase 11/20

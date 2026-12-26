@@ -19,6 +19,7 @@ src/systems/qte.js
 src/systems/tower.js
 src/view/stageView.js
 src/view/enemyStage.js
+src/view/traumaOverlays.js
 src/view/hitboxDebug.js
 src/view/attackCanvas.js
 src/view/canvasBlood.js
