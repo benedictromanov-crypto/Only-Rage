@@ -47,6 +47,7 @@ body {
   height: 100%;
 }
 
+#bg-layer { z-index: 0; } /* contém o z-index do bg: não cobre tocha nem inimigo */
 #bg-img { object-fit: cover; z-index: 1; }
 #bg-fallback { background: radial-gradient(ellipse at 50% 45%, var(--stone), var(--bg) 70%); }
 #light-overlay { background: radial-gradient(circle at 50% 55%, transparent 30%, rgb(0 0 0 / 0.75)); pointer-events: none; }
@@ -59,7 +60,62 @@ body {
   bottom: 4%;
   transform: translateX(-50%);
 }
-#enemy-layers, #enemy-hitboxes { position: absolute; inset: 0; }
+#enemy-layers, #enemy-hitboxes { position: absolute; inset: 0; transition: translate 0.5s ease-in; }
+#enemy-layers.enemy-collapsed, #enemy-hitboxes.enemy-collapsed { translate: 0 10%; }
+
+.enemy-limb-img, .limb-fall-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.limb-fallback {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  border: 1px dashed var(--rust);
+  background: rgb(30 27 24 / 0.8);
+  font: 11px monospace;
+  text-align: center;
+  white-space: pre-line;
+  pointer-events: none;
+}
+.limb-hitbox { position: absolute; background: transparent; border: 1px solid transparent; cursor: crosshair; }
+.limb-hitbox:hover, .limb-hitbox:focus-visible { border-color: var(--rust); outline: none; }
+.limb-hitbox.limb-selected { border: 1px dashed var(--bone); }
+.limb-hitbox.limb-telegraph { border-color: var(--alert); }
+.limb-hitbox:disabled { pointer-events: none; visibility: hidden; }
+
+.debug-hitbox .limb-hitbox { border: 2px solid var(--box, #fff); background: color-mix(in srgb, var(--box, #fff) 18%, transparent); }
+.debug-hitbox .limb-hitbox.limb-selected { border-style: dashed; border-width: 3px; }
+.debug-hitbox .limb-hitbox::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 3px;
+  background: #000;
+  color: var(--box, #fff);
+  font: 10px monospace;
+  white-space: nowrap;
+}
+.limb-hitbox[data-limb="head"] { --box: #ffd23f; }
+.limb-hitbox[data-limb="torso"] { --box: #3fd0ff; }
+.limb-hitbox[data-limb="rightArm"] { --box: #6dff6d; }
+.limb-hitbox[data-limb="leftArm"] { --box: #ff6dff; }
+.limb-hitbox[data-limb="legs"] { --box: #ff8a3f; }
+.debug-panel {
+  position: absolute;
+  left: 1%;
+  top: 1%;
+  padding: 4px 8px;
+  background: rgb(0 0 0 / 0.8);
+  font: 11px monospace;
+  white-space: pre-line;
+}
 
 #penitent-layer, #fx-canvas, #trauma-layer { pointer-events: none; }
 
@@ -105,3 +161,6 @@ body {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.12em;
 }
+/* calibragem: rótulo do torso fora da caixa da cabeça e mãos translúcidas */
+.debug-hitbox .limb-hitbox[data-limb="torso"]::after { top: 50%; }
+#game-root:has(.debug-hitbox) #penitent-layer { opacity: 0.25; }

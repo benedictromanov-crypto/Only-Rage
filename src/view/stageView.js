@@ -1,5 +1,8 @@
 import { clamp } from '../state.js';
 
+// camadas do inimigo vivem em módulo próprio (limite de 250 linhas)
+export * from './enemyStage.js';
+
 const HANDS = 'assets/penitentes/guerreiro_bastardo/espada_enferrujada/';
 const BOTH = HANDS + 'both_hand_sword.png';
 const BLOCK = 'assets/penitentes/guerreiro_bastardo/skills/bloqueio.png';

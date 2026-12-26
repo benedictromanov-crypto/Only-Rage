@@ -1,16 +1,19 @@
 import { createInitialState } from './state.js';
 import {
-  setBackground, updateTorchOverlay, renderPenitentHands, renderTraumaOverlays,
+  setBackground, updateTorchOverlay, renderPenitentHands, renderTraumaOverlays, syncEnemyVisuals,
 } from './view/stageView.js';
+import { initHitboxDebug } from './view/hitboxDebug.js';
 
 const MAX_DT = 0.05;
 const SLOWMO_SCALE = 0.22;
 const RUN_MODES = ['EXPLORE', 'COMBAT', 'EVENT'];
+const LIMB_BY_DIGIT = ['head', 'torso', 'rightArm', 'leftArm', 'legs'];
 
 const root = document.getElementById('game-root');
 const canvas = document.getElementById('fx-canvas');
 const state = createInitialState();
 let lastTime = performance.now();
+let debugKeys = null;
 
 const tick = (value, dt) => Math.max(0, value - dt);
 
@@ -37,6 +40,7 @@ function render(now) {
   updateTorchOverlay(state, now / 1000);
   renderPenitentHands(state);
   renderTraumaOverlays(state);
+  syncEnemyVisuals(state);
 }
 
 function frame(now) {
@@ -59,10 +63,21 @@ function onResize() {
   canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+function selectLimb(key) {
+  const limb = state.enemy?.limbs[key];
+  if (state.mode !== 'COMBAT' || state.modal !== null || !limb || limb.severed) return;
+  state.enemy.selectedLimb = key;
+}
+
 function onKeyDown(e) {
   if (e.code === 'Space') e.preventDefault();
-  if (e.repeat) return;
-  // ações de teclado entram com o combate
+  if (debugKeys?.(e)) {
+    e.preventDefault();
+    return;
+  }
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const digit = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
+  if (digit) selectLimb(LIMB_BY_DIGIT[digit[1] - 1]);
 }
 
 document.addEventListener('visibilitychange', () => { lastTime = performance.now(); });
@@ -71,4 +86,5 @@ window.addEventListener('resize', onResize);
 
 onResize();
 setBackground('assets/background/bg_menu.jpg');
+debugKeys = initHitboxDebug(state, selectLimb);
 requestAnimationFrame(frame);
