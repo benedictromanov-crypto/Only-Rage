@@ -1,12 +1,16 @@
 // Motor ATB: lógica pura, zero DOM. Efeitos saem pelos callbacks `fx`.
 import { spawnEnemy } from '../data/enemies.js';
-import { PLAYER_SKILLS, BLOCK_SKILL_ID, getAvailableAttackSkills } from '../data/skills.js';
-import { clamp } from '../state.js';
+import {
+  PLAYER_SKILLS, BLOCK_SKILL_ID, getAvailableAttackSkills, getSkillEffectiveness,
+} from '../data/skills.js';
+import { clamp, addLog } from '../state.js';
 
 const ATB_MAX = 100;
 const TELEGRAPH_AT = 75;
 const START_ATB = 30;
 const VIGOR_REGEN = 6.5;
+const MISS_ATB_BONUS = 8;
+const STRESS_MAX = 200;
 
 const FALLBACK_SKILL = {
   id: 'investida_coto',
@@ -129,4 +133,86 @@ export function triggerPlayerSkill(state, skillId, fx) {
   combat.submode = 'ATTACK_ANIM';
   fx?.onStartPlayerAttack?.(enemy.selectedLimb, skill);
   return true;
+}
+
+// enxertos ainda sem dados: soma 0 até a fase deles
+const graftBonus = (player, stat) => Object.values(player.grafts)
+  .reduce((sum, g) => sum + (g?.[stat] ?? 0), 0);
+
+const addStressRaw = (player, amount) => { // Fase 15: trocar por addStress
+  player.estresse = clamp(0, STRESS_MAX, player.estresse + amount);
+};
+
+function shieldFactor(enemy, targetKey, skill) {
+  const shield = Object.values(enemy.limbs).find((m) => m.protectsLimb === targetKey && !m.severed);
+  if (!shield) return 1;
+  return 1 - Math.max(0, (shield.protectionRatio || 0.55) - (skill.pierceShield || 0));
+}
+
+function severLimb(state, targetKey, limb, fx) {
+  const { player, enemy, combat } = state;
+  limb.severed = true;
+  limb.hp = 0;
+  state.hitstopTimer = 0.055;
+  state.slowMoTimer = 0.52;
+  state.redPaletteTimer = 0.68;
+  fx?.onEnemyLimbSevered?.(targetKey, limb);
+  if (limb.graftDropId) combat.severedLoot.push(limb.graftDropId);
+
+  // 'disable_attack': pickEnemySkill já ignora membro decepado
+  if (limb.onSeverEffect === 'slow_atb') {
+    enemy.legsSeveredMult = 0.55;
+    recomputeEnemyAtbSpeed(enemy);
+  } else if (limb.onSeverEffect === 'instant_kill') {
+    enemy.hpGlobal = 0;
+  } else if (limb.onSeverEffect === 'boss_head_break') {
+    enemy.hpGlobal = Math.max(0, enemy.hpGlobal - 80);
+  }
+
+  if (enemy.pendingLimb !== targetKey) return;
+  enemy.pendingSkill = null;
+  enemy.pendingLimb = null;
+  enemy.atb = 0;
+  player.atb = clamp(0, ATB_MAX, player.atb + 30);
+  addStressRaw(player, -8);
+  addLog(state, 'INTERRUPÇÃO! (+30 ATB)');
+}
+
+/** Resolve o golpe no frame de impacto. Vitória: quem chama aciona `fx.onCombatVictory`. */
+export function executePlayerSkillImpact(state, targetKey, skill, fx) {
+  const { player, enemy } = state;
+  if (enemy.limbs[targetKey]?.severed) targetKey = 'torso';
+  const limb = enemy.limbs[targetKey];
+  if (skill.stressCost) addStressRaw(player, skill.stressCost);
+
+  const precision = clamp(20, 96, 82 + player.agilidade * 1.6 + skill.precisionMod
+    - limb.evasion - (isSevered(player, 'eye') ? 18 : 0));
+  if (Math.random() * 100 >= precision) {
+    enemy.atb = Math.min(99, enemy.atb + MISS_ATB_BONUS);
+    addLog(state, 'ERROU!');
+    return { hit: false, isEffective: false, isSever: false, defeated: false };
+  }
+
+  const effectiveness = getSkillEffectiveness(skill.id, targetKey);
+  const armPenalty = isSevered(player, 'rightArm') && skill.id !== 'cabecada_desesperada' ? 0.55 : 1;
+  const damage = (skill.baseDmg + player.forca * 1.8 + graftBonus(player, 'dmgBonus'))
+    * armPenalty * effectiveness * shieldFactor(enemy, targetKey, skill);
+  const maxHp = enemy.maxHp[targetKey];
+
+  limb.hp = Math.max(0, limb.hp - damage); // HP oculto
+  enemy.hpGlobal = Math.max(0, enemy.hpGlobal - damage * (targetKey === 'torso' ? 1 : 0.58));
+  if (limb.hp <= maxHp * 0.5) limb.visualDamaged = true;
+
+  const threshold = clamp(0.10, 0.45, 0.14 + skill.severBonus + graftBonus(player, 'severBonus'));
+  const isSever = Boolean(limb.severable && !limb.severed && limb.hp <= maxHp * threshold);
+  if (isSever) severLimb(state, targetKey, limb, fx);
+
+  if (enemy.isBoss && !enemy.bossPhase2Triggered
+    && enemy.hpGlobal > 0 && enemy.hpGlobal <= enemy.maxHpGlobal * 0.5) {
+    enemy.bossPhase2Triggered = true;
+    enemy.phaseMult = 1.25;
+    recomputeEnemyAtbSpeed(enemy);
+  }
+
+  return { hit: true, isEffective: effectiveness > 1, isSever, defeated: enemy.hpGlobal <= 0 };
 }

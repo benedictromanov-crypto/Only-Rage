@@ -2,8 +2,9 @@ import { createInitialState } from './state.js';
 import {
   setBackground, updateTorchOverlay, renderPenitentHands, renderTraumaOverlays, syncEnemyVisuals,
   updateCameraChoreo, resetCameraChoreo, startPlayerAttackChoreo, startEnemyAttackChoreo,
+  triggerLimbSeverFX,
 } from './view/stageView.js';
-import { updateCombat, triggerPlayerSkill } from './systems/combat.js';
+import { updateCombat, triggerPlayerSkill, executePlayerSkillImpact } from './systems/combat.js';
 import { getAvailableAttackSkills, BLOCK_SKILL_ID } from './data/skills.js';
 import { initHitboxDebug } from './view/hitboxDebug.js';
 import { initAttackCanvas, updateAndDrawAttackCanvas } from './view/attackCanvas.js';
@@ -23,12 +24,29 @@ let stopScreen = null;
 
 const tick = (value, dt) => Math.max(0, value - dt);
 
-// até existir a resolução de dano, o golpe só anima e devolve o controle
 const combatFx = {
   onStartPlayerAttack(limbKey, skill) {
     const fight = state.combat;
-    const done = () => { fight.submode = 'ACTIVE'; };
-    if (!startPlayerAttackChoreo(limbKey, skill, null, done)) done();
+    const target = state.enemy.limbs[limbKey]?.severed ? 'torso' : limbKey;
+    let result = null;
+    const impact = () => {
+      result = executePlayerSkillImpact(state, target, skill, combatFx);
+      return { ...result, miss: !result.hit };
+    };
+    const done = () => {
+      if (result?.defeated) combatFx.onCombatVictory?.(state);
+      else fight.submode = 'ACTIVE';
+    };
+    if (startPlayerAttackChoreo(target, skill, impact, done)) return;
+    impact(); // câmera ocupada: resolve sem animar
+    done();
+  },
+  onEnemyLimbSevered(limbKey, limb) {
+    triggerLimbSeverFX(limbKey, limb);
+  },
+  // tela de loot/vitória: fase futura; aqui só encerra o ATB
+  onCombatVictory() {
+    state.combat.submode = 'VICTORY';
   },
   onEnemyAttack(skill) {
     startEnemyAttackChoreo(skill);
