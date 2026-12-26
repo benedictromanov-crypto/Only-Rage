@@ -5,7 +5,7 @@ Checklist de fases (20 no total).
 - [x] Fase 1/20 — Docs base: `GDD.md`, `ARCHITECTURE.md`, `ASSETS.md`, `STATUS.md`
 - [x] Fase 2/20 — Base: `index.html`, `css/style.css`, `css/effects.css`, `src/state.js`, `src/main.js`
 - [x] Fase 3/20 — `src/view/stageView.js`: fundo, tocha, viewmodel do penitente, câmera, efeitos e overlays de trauma
-- [ ] Fase 4/20
+- [x] Fase 4/20 — `src/data/skills.js`: dados das 5 habilidades do penitente + anti-softlock
 - [ ] Fase 5/20
 - [ ] Fase 6/20
 - [ ] Fase 7/20
