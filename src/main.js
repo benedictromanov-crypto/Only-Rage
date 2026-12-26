@@ -1,8 +1,10 @@
 import { createInitialState } from './state.js';
 import {
   setBackground, updateTorchOverlay, renderPenitentHands, renderTraumaOverlays, syncEnemyVisuals,
-  updateCameraChoreo, resetCameraChoreo,
+  updateCameraChoreo, resetCameraChoreo, startPlayerAttackChoreo, startEnemyAttackChoreo,
 } from './view/stageView.js';
+import { updateCombat, triggerPlayerSkill } from './systems/combat.js';
+import { getAvailableAttackSkills, BLOCK_SKILL_ID } from './data/skills.js';
 import { initHitboxDebug } from './view/hitboxDebug.js';
 import { initAttackCanvas, updateAndDrawAttackCanvas } from './view/attackCanvas.js';
 
@@ -11,6 +13,7 @@ const SLOWMO_SCALE = 0.22;
 const RUN_MODES = ['EXPLORE', 'COMBAT', 'EVENT'];
 const LIMB_BY_DIGIT = ['head', 'torso', 'rightArm', 'leftArm', 'legs'];
 const CHOREO_STOP = ['DEATH', 'VICTORY', 'STRATUM_CLEAR', 'MENU'];
+const SKILL_KEYS = { KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R' };
 
 const root = document.getElementById('game-root');
 const state = createInitialState();
@@ -19,6 +22,18 @@ let debugKeys = null;
 let stopScreen = null;
 
 const tick = (value, dt) => Math.max(0, value - dt);
+
+// até existir a resolução de dano, o golpe só anima e devolve o controle
+const combatFx = {
+  onStartPlayerAttack(limbKey, skill) {
+    const fight = state.combat;
+    const done = () => { fight.submode = 'ACTIVE'; };
+    if (!startPlayerAttackChoreo(limbKey, skill, null, done)) done();
+  },
+  onEnemyAttack(skill) {
+    startEnemyAttackChoreo(skill);
+  },
+};
 
 function update(rawDt) {
   state.hitstopTimer = tick(state.hitstopTimer, rawDt);
@@ -60,6 +75,7 @@ function frame(now) {
   lastTime = now;
   const gameDt = update(rawDt);
   resetChoreoOnStopScreen();
+  if (state.modal === null) updateCombat(state, gameDt, rawDt, combatFx);
   updateCameraChoreo(rawDt, gameDt); // antes do render: o golpe sai no mesmo frame
   render(now, gameDt);
   requestAnimationFrame(frame);
@@ -75,6 +91,16 @@ function selectLimb(key) {
   state.enemy.selectedLimb = key;
 }
 
+function useSkillByKey(code) {
+  if (state.modal !== null) return;
+  const key = SKILL_KEYS[code];
+  const id = code === 'Space'
+    ? BLOCK_SKILL_ID
+    // findLast: sem braços, a Cabeçada assume a tecla Q
+    : key && getAvailableAttackSkills(state.player).findLast((s) => s.key === key).id;
+  if (id) triggerPlayerSkill(state, id, combatFx);
+}
+
 function onKeyDown(e) {
   if (e.code === 'Space') e.preventDefault();
   if (debugKeys?.(e)) {
@@ -84,6 +110,7 @@ function onKeyDown(e) {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const digit = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
   if (digit) selectLimb(LIMB_BY_DIGIT[digit[1] - 1]);
+  else useSkillByKey(e.code);
 }
 
 document.addEventListener('visibilitychange', () => { lastTime = performance.now(); });
