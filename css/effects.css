@@ -1,0 +1,57 @@
+/* shakes usam `translate`/`scale` para não sobrescrever `transform` de layout */
+@keyframes shake-light {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -3px 1px; }
+  75% { translate: 3px -1px; }
+}
+@keyframes shake-heavy {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -10px 6px; }
+  40% { translate: 9px -5px; }
+  60% { translate: -7px -3px; }
+  80% { translate: 5px 3px; }
+}
+@keyframes flash-red { from { background: rgb(184 29 36 / 0.6); } to { background: transparent; } }
+@keyframes flash-white { from { background: rgb(255 255 255 / 0.75); } to { background: transparent; } }
+@keyframes flash-dark { from { background: rgb(0 0 0 / 0.85); } to { background: transparent; } }
+@keyframes telegraph-pulse {
+  0%, 100% { filter: none; }
+  50% { filter: drop-shadow(0 0 12px var(--alert)) brightness(1.25); }
+}
+@keyframes breathe-idle {
+  0%, 100% { scale: 1; translate: 0 0; }
+  50% { scale: 1.012; translate: 0 -0.4%; }
+}
+@keyframes limb-fall {
+  from { translate: 0 0; rotate: 0deg; opacity: 1; }
+  to { translate: 12% 70%; rotate: 75deg; opacity: 0; }
+}
+@keyframes edge-bleed-pulse {
+  0%, 100% { box-shadow: inset 0 0 40px 6px rgb(90 17 20 / 0.45); }
+  50% { box-shadow: inset 0 0 80px 18px rgb(90 17 20 / 0.8); }
+}
+@keyframes false-zone-flicker {
+  0%, 100% { opacity: 0.85; }
+  35% { opacity: 0.2; }
+  55% { opacity: 0.7; }
+  70% { opacity: 0.1; }
+}
+
+.is-hitstop * { animation-play-state: paused !important; }
+
+.red-palette-active #world-viewport {
+  filter: sepia(0.38) hue-rotate(-40deg) saturate(2.4) contrast(1.22) brightness(0.92);
+}
+.red-palette-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, rgb(90 17 20 / 0.55));
+}
+
+.hands-hidden {
+  transform: translateY(38%);
+  opacity: 0;
+  transition: transform 0.14s ease-in, opacity 0.12s ease;
+}

@@ -3,7 +3,7 @@
 Checklist de fases (20 no total).
 
 - [x] Fase 1/20 — Docs base: `GDD.md`, `ARCHITECTURE.md`, `ASSETS.md`, `STATUS.md`
-- [ ] Fase 2/20
+- [x] Fase 2/20 — Base: `index.html`, `css/style.css`, `css/effects.css`, `src/state.js`, `src/main.js`
 - [ ] Fase 3/20
 - [ ] Fase 4/20
 - [ ] Fase 5/20

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Only Rage</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/effects.css">
+</head>
+<body>
+  <main id="game-root">
+    <div id="world-viewport">
+      <div id="bg-layer">
+        <img id="bg-img" alt="" hidden>
+        <div id="bg-fallback"></div>
+      </div>
+      <div id="light-overlay"></div>
+      <div id="enemy-stage">
+        <div id="enemy-layers"></div>
+        <div id="enemy-hitboxes"></div>
+      </div>
+      <div id="penitent-layer"></div>
+      <canvas id="fx-canvas"></canvas>
+    </div>
+    <div id="trauma-layer"></div>
+    <div id="hud-layer"></div>
+    <div id="qte-layer"></div>
+    <div id="modal-layer"></div>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
