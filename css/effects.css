@@ -95,3 +95,24 @@
 .enemy-limb-img.limb-wounded-mark { animation: wound-pulse 1.6s ease-in-out infinite; }
 .enemy-limb-img.limb-telegraph { animation: telegraph-pulse 0.5s ease-in-out infinite; }
 .limb-fall-fx { animation: limb-fall 0.9s ease-in forwards; }
+
+/* estresse: micro-tremor da paranoia (cede aos shakes) e banner do resolve check */
+@keyframes micro-tremor {
+  0%, 100% { translate: 0 0; }
+  33% { translate: 1px -1px; }
+  66% { translate: -1px 1px; }
+}
+.is-paranoid #world-viewport:not(.shake-light):not(.shake-heavy) { animation: micro-tremor 0.14s linear infinite; }
+.resolve-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 2.4em;
+  font-weight: bold;
+  letter-spacing: 0.18em;
+  color: var(--bone);
+  text-shadow: 0 0 12px var(--alert), 0 2px 4px #000;
+}

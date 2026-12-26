@@ -2,11 +2,14 @@
 import { clamp, addLog } from '../state.js';
 import { startQTE, updateQTE, pressQTE } from './qte.js';
 import { getGraftBonuses } from '../data/items.js';
+import { addStress, STRESS_MAX } from './stress.js';
 
-const STRESS_MAX = 200;
 const COLLAPSE_AT = 185;
 const GAMBLE_TIME = 0.65;
 const GAMBLE_STRESS = 15;
+const SEVER_STRESS = 24;
+const WOUND_STRESS = 10;
+const FALSE_ZONE_STRESS = 10;
 const GUARD_FACTOR = 0.55;
 const PARRY_FACTOR = 0.25;
 const ADVANTAGE_FACTOR = 1.3;
@@ -29,18 +32,15 @@ const ADVANTAGE = {
 const GRAFT_STAT = { blockBonus: 'bonusBlockChance', dmgBonus: 'bonusDmg', severBonus: 'bonusSever' };
 export const graftBonus = (player, stat) => getGraftBonuses(player)[GRAFT_STAT[stat]] ?? 0;
 
-export const addStressRaw = (player, amount) => { // Fase 15: trocar por addStress
-  player.estresse = clamp(0, STRESS_MAX, player.estresse + amount);
-};
-
 const hurt = (player, amount) => {
   player.hp = Math.max(0, player.hp - Math.round(amount));
 };
 
 function checkDeath(state, fx) {
   const { player } = state;
-  const cause = (player.hp <= 0 && 'ferimentos') || (player.estresse >= STRESS_MAX && 'infarto');
-  if (!cause) return false;
+  if (state.mode === 'DEATH') return true; // infarto já resolvido em addStress
+  if (player.hp > 0) return false;
+  const cause = 'ferimentos';
   Object.assign(state, { mode: 'DEATH', deathCause: cause, deathLocation: state.depth, qte: null });
   state.combat.submode = 'DEATH';
   fx?.onPlayerDeath?.(cause);
@@ -51,7 +51,6 @@ function severPlayerLimb(state, key, fx) {
   const { player } = state;
   player.limbs[key].status = 'severed';
   player.bleeding += 1;
-  addStressRaw(player, 24);
   state.hitstopTimer = 0.07;
   state.slowMoTimer = 0.45;
   state.redPaletteTimer = 0.65;
@@ -63,25 +62,25 @@ function severPlayerLimb(state, key, fx) {
   fx?.onPlayerLimbSevered?.(key);
 }
 
-/** true = o membro foi decepado neste golpe. */
+/** Devolve o estresse gerado; o chamador aplica depois do dano. */
 function damageLimb(state, key, mutilationRisk, fx) {
   const { player } = state;
   const limb = player.limbs[key];
   const loss = (28 + Math.random() * 24) * (0.6 + mutilationRisk) * (player.guarding ? 0.5 : 1);
   const grafted = limb.status === 'grafted';
   limb.integrity = Math.max(grafted ? 1 : 0, Math.round(limb.integrity - loss));
-  if (grafted) return false; // enxerto não cai
+  if (grafted) return 0; // enxerto não cai
   if (limb.integrity === 0) {
     severPlayerLimb(state, key, fx);
-    return true;
+    return SEVER_STRESS;
   }
   if (limb.integrity <= 60 && limb.status === 'intact') {
     limb.status = 'wounded';
     player.bleeding += 1;
-    addStressRaw(player, 10);
     addLog(state, `FERIDO: ${LIMB_NAMES[key]}!`);
+    return WOUND_STRESS;
   }
-  return false;
+  return 0;
 }
 
 /** blockOutcome: 'none' (não aparado) | 'normal' | 'critical'. */
@@ -99,16 +98,16 @@ export function applyEnemyHit(state, enemySkill, blockOutcome, fx) {
   const key = enemySkill.targetPlayerLimb;
   const limb = player.limbs[key];
   if (player.guarding) damage *= GUARD_FACTOR;
-  addStressRaw(player, enemySkill.estresse);
-  let isSever = false;
+  let limbStress = 0;
   if (limb?.status === 'severed') {
     damage *= SEVERED_EXCESS_FACTOR;
     player.bleeding += 1;
   } else if (limb) {
-    isSever = damageLimb(state, key, enemySkill.mutilationRisk, fx);
+    limbStress = damageLimb(state, key, enemySkill.mutilationRisk, fx);
   }
   hurt(player, damage);
-  return { isSever };
+  addStress(state, enemySkill.estresse + limbStress, fx); // após o dano: infarto deixa 1 HP
+  return { isSever: limbStress === SEVER_STRESS };
 }
 
 export function updateBleeding(state, gameDt, fx) {
@@ -164,7 +163,7 @@ export function triggerBloodGamble(state, fx) {
   if (state.mode !== 'COMBAT' || combat.submode !== 'BLOOD_GAMBLE') return false;
   combat.bloodGambleTimer = 0;
   if (player.inventory.moeda_osso > 0) player.inventory.moeda_osso -= 1;
-  else addStressRaw(player, GAMBLE_STRESS);
+  else addStress(state, GAMBLE_STRESS, fx);
   if (checkDeath(state, fx)) return true; // infarto antes de abrir o QTE
   openParryQTE(state);
   return true;
@@ -172,6 +171,11 @@ export function triggerBloodGamble(state, fx) {
 
 export function resolveParryResult(state, result, fx) {
   const { player, combat } = state;
+  if (result === 'false_miss') { // golpe pleno: sem guarda, +10 estresse no impacto
+    const skill = combat.pendingEnemySkill;
+    combat.pendingEnemySkill = { ...skill, estresse: skill.estresse + FALSE_ZONE_STRESS };
+    Object.assign(player, { guarding: false, guardTimer: 0 });
+  }
   if (result === 'miss' || result === 'false_miss') {
     startEnemyAttack(state, fx);
     return;
@@ -180,7 +184,7 @@ export function resolveParryResult(state, result, fx) {
   applyEnemyHit(state, combat.pendingEnemySkill, result, fx);
   if (result === 'critical') {
     player.atb = clamp(0, 100, player.atb + 35);
-    addStressRaw(player, -10);
+    addStress(state, -10, fx);
     state.slowMoTimer = 0.18;
     state.hitstopTimer = 0.055;
     addLog(state, 'APARO PERFEITO!');

@@ -22,6 +22,7 @@ const TEMPLATE = `
 </header>
 <div class="hud-paused" data-id="paused" hidden>PAUSA — ? ou Esc</div>
 <ul class="hud-log" data-id="log"></ul>
+<div class="resolve-banner" data-id="banner" role="status" hidden></div>
 <nav class="skill-rail" data-id="rail"></nav>
 <footer class="hud-base">
   <div>${BARS.map(([k, label]) => `<div class="hud-stat"><span>${label}</span>${
@@ -140,12 +141,18 @@ export function initHud(state, actions) {
     ui.paused.hidden = state.modal !== 'HELP';
   }
 
+  const root = document.getElementById('game-root');
+
   return function renderHud() {
     renderQte();
     const visible = state.mode === 'COMBAT' && Boolean(state.enemy);
     hud.hidden = !visible;
+    root.classList.toggle('is-paranoid', visible && state.player.mentalState === 'paranoico');
     if (!visible) return;
     renderTop();
+    const { resolveBanner } = state.combat;
+    ui.banner.hidden = !resolveBanner;
+    text(ui.banner, resolveBanner?.text ?? '');
     renderPlayer(state.modal === null && state.combat.submode === 'ACTIVE' && state.player.atb >= 100);
 
     const signature = state.log.join('\n');
