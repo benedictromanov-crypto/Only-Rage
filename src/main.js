@@ -1,4 +1,7 @@
 import { createInitialState } from './state.js';
+import {
+  setBackground, updateTorchOverlay, renderPenitentHands, renderTraumaOverlays,
+} from './view/stageView.js';
 
 const MAX_DT = 0.05;
 const SLOWMO_SCALE = 0.22;
@@ -30,11 +33,18 @@ function update(rawDt) {
   return gameDt; // consumido pelos sistemas das próximas fases
 }
 
+function render(now) {
+  updateTorchOverlay(state, now / 1000);
+  renderPenitentHands(state);
+  renderTraumaOverlays(state);
+}
+
 function frame(now) {
   // now do rAF pode ser anterior ao lastTime reiniciado
   const rawDt = clampDt((now - lastTime) / 1000);
   lastTime = now;
   update(rawDt);
+  render(now);
   requestAnimationFrame(frame);
 }
 
@@ -60,4 +70,5 @@ window.addEventListener('keydown', onKeyDown);
 window.addEventListener('resize', onResize);
 
 onResize();
+setBackground('assets/background/bg_menu.jpg');
 requestAnimationFrame(frame);
