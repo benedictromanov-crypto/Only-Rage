@@ -1,0 +1,61 @@
+/* exploração: arcos góticos, cartões e minimapa de papel sujo */
+#hud-layer > .tower { position: absolute; inset: 0; pointer-events: none; font-size: clamp(9px, 1.6cqw, 19px); text-shadow: 0 1px 2px #000; }
+.tower button, .tower-card { pointer-events: auto; }
+
+.tower-depth { position: absolute; top: 3%; width: 100%; text-align: center; font-size: 1.6em; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; }
+
+.arches { position: absolute; left: 22%; right: 6%; top: 22%; height: 52%; display: flex; justify-content: center; gap: 5%; }
+.arch {
+  flex: 0 1 26%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6em;
+  padding-bottom: 1em;
+  background: radial-gradient(ellipse at 50% 70%, #000 30%, var(--stone));
+  border: 4px solid var(--rust);
+  border-radius: 50% 50% 4px 4px / 40% 40% 4px 4px;
+  color: var(--bone);
+  font: inherit;
+  cursor: pointer;
+}
+.arch:hover, .arch:focus-visible { border-color: var(--bone); box-shadow: 0 0 28px var(--blood-dry); outline: none; }
+.arch b { font-size: 2em; font-weight: normal; }
+.arch span, .minimap li { font-variant-numeric: tabular-nums; }
+
+.minimap {
+  position: absolute;
+  left: 2%;
+  top: 12%;
+  padding: 0.8em 1em;
+  list-style: none;
+  text-align: right;
+  color: #2b2118;
+  text-shadow: none;
+  background: radial-gradient(circle at 20% 80%, rgb(90 17 20 / 0.45), transparent 35%),
+    radial-gradient(circle at 80% 15%, rgb(74 55 40 / 0.6), transparent 40%), #b3a283;
+  box-shadow: 0 4px 14px #000, inset 0 0 18px rgb(74 55 40 / 0.8);
+  rotate: -1.2deg;
+}
+.minimap li { padding: 0.25em 0; border-bottom: 2px solid rgb(43 33 24 / 0.35); }
+.minimap .is-passed { opacity: 0.45; text-decoration: line-through; }
+.minimap .is-current { font-weight: bold; color: var(--blood-dry); }
+
+.tower-log { position: absolute; bottom: 4%; left: 22%; right: 6%; list-style: none; text-align: center; font-style: italic; }
+
+.tower-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 40%;
+  display: grid;
+  gap: 0.8em;
+  padding: 1.4em 2em;
+  text-align: center;
+  background: rgb(11 10 9 / 0.92);
+  border: 1px solid var(--rust);
+}
+.tower-card h2 { font-weight: normal; letter-spacing: 0.2em; }
+.tower-card-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.8em; }

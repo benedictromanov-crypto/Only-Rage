@@ -6,6 +6,7 @@ import { playCanvasStrike, spawnCanvasBlood } from './attackCanvas.js';
 // inimigo e trauma vivem em módulos próprios (limite de 250 linhas)
 export * from './enemyStage.js';
 export * from './traumaOverlays.js';
+export * from './background.js';
 
 const HANDS = 'assets/penitentes/guerreiro_bastardo/espada_enferrujada/';
 const BOTH = HANDS + 'both_hand_sword.png';

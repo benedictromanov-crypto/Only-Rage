@@ -2,12 +2,14 @@ import { createInitialState } from './state.js';
 import {
   setBackground, updateTorchOverlay, renderPenitentHands, renderTraumaOverlays, syncEnemyVisuals,
   updateCameraChoreo, resetCameraChoreo, startPlayerAttackChoreo, startEnemyAttackChoreo,
-  triggerLimbSeverFX, triggerFlash, triggerPlayerSeverFX,
+  triggerLimbSeverFX, triggerFlash, triggerPlayerSeverFX, triggerSceneFade,
+  getBackgroundForState, preloadEnemyAssets, mountEnemyStage,
 } from './view/stageView.js';
 import {
   updateCombat, triggerPlayerSkill, executePlayerSkillImpact, triggerBloodGamble, pressParry,
   useItemInCombat, finalizeCombatVictory,
 } from './systems/combat.js';
+import { startRun, enterRoom, continueDescent, endRun, isResting } from './systems/tower.js';
 import { ITEMS } from './data/items.js';
 import { getAvailableAttackSkills, BLOCK_SKILL_ID } from './data/skills.js';
 import { initHitboxDebug } from './view/hitboxDebug.js';
@@ -35,6 +37,10 @@ let stopScreen = null;
 const tick = (value, dt) => Math.max(0, value - dt);
 
 const combatFx = {
+  onCombatStart(enemy) {
+    preloadEnemyAssets(enemy);
+    mountEnemyStage(state, selectLimb);
+  },
   onStartPlayerAttack(limbKey, skill) {
     const fight = state.combat;
     const target = state.enemy.limbs[limbKey]?.severed ? 'torso' : limbKey;
@@ -74,6 +80,23 @@ const combatFx = {
   },
 };
 
+// troca de tela da torre sob fade; limpa o inimigo que ficou montado
+function transition(change) {
+  triggerSceneFade(() => {
+    change();
+    if (!state.enemy) mountEnemyStage(state);
+  });
+}
+
+const towerActions = {
+  begin: () => transition(() => startRun(state)),
+  enter: (id) => {
+    if (state.mode === 'EXPLORE' && state.modal === null) transition(() => enterRoom(state, id, combatFx));
+  },
+  proceed: () => transition(() => continueDescent(state)),
+  end: () => transition(() => endRun(state)),
+};
+
 function update(rawDt) {
   state.hitstopTimer = tick(state.hitstopTimer, rawDt);
   state.slowMoTimer = tick(state.slowMoTimer, rawDt);
@@ -101,6 +124,7 @@ function resetChoreoOnStopScreen() {
 }
 
 function render(now, gameDt) {
+  setBackground(getBackgroundForState(state));
   updateTorchOverlay(state, now / 1000);
   renderPenitentHands(state);
   renderTraumaOverlays(state);
@@ -115,7 +139,7 @@ function frame(now) {
   lastTime = now;
   const gameDt = update(rawDt);
   resetChoreoOnStopScreen();
-  if (state.modal === null) updateCombat(state, gameDt, rawDt, combatFx);
+  if (state.modal === null && !isResting(state)) updateCombat(state, gameDt, rawDt, combatFx);
   updateCameraChoreo(rawDt, gameDt); // antes do render: o golpe sai no mesmo frame
   render(now, gameDt);
   requestAnimationFrame(frame);
@@ -163,7 +187,8 @@ function onKeyDown(e) {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Escape' && state.modal === 'HELP') state.modal = null;
   const digit = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
-  if (digit) selectLimb(LIMB_BY_DIGIT[digit[1] - 1]);
+  if (digit && state.mode === 'EXPLORE') towerActions.enter(Number(digit[1]));
+  else if (digit) selectLimb(LIMB_BY_DIGIT[digit[1] - 1]);
   else useSkillByKey(e.code);
 }
 
@@ -172,12 +197,12 @@ const renderHud = initHud(state, {
   parry: () => pressParry(state, combatFx),
   gamble: () => triggerBloodGamble(state, combatFx),
   item: (id) => useItemInCombat(state, id, combatFx),
+  ...towerActions,
 });
 
 document.addEventListener('visibilitychange', () => { lastTime = performance.now(); });
 window.addEventListener('keydown', onKeyDown);
 
 initAttackCanvas();
-setBackground('assets/background/bg_menu.jpg');
 debugKeys = initHitboxDebug(state, selectLimb);
 requestAnimationFrame(frame);

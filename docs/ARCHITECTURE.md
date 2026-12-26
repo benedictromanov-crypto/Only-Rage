@@ -8,6 +8,7 @@ HTML/CSS/JS puro. Sem build. Nenhum arquivo acima de 250 linhas.
 index.html
 css/style.css
 css/effects.css
+css/tower.css
 src/state.js
 src/main.js
 src/data/skills.js
@@ -26,6 +27,8 @@ src/view/attackCanvas.js
 src/view/canvasBlood.js
 src/view/hudView.js
 src/view/qteView.js
+src/view/towerView.js
+src/view/background.js
 src/audio/synth.js
 ```
 

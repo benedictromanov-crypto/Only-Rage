@@ -4,6 +4,8 @@ import {
   PLAYER_SKILLS, BLOCK_SKILL_ID, getAvailableAttackSkills, getSkillEffectiveness,
 } from '../data/skills.js';
 import { initQteView } from './qteView.js';
+import { initTowerView } from './towerView.js';
+import { isResting } from '../systems/tower.js';
 
 const BARS = [['hp', 'HP'], ['vigor', 'VIGOR'], ['atb', 'ATB'], ['estresse', 'ESTRESSE']];
 const ITEMS = [['Z', 'Bandagem', 'bandagem'], ['X', 'Cauterizar', 'ferro_cauterizar'], ['C', 'Elixir', 'elixir_luz']];
@@ -43,7 +45,7 @@ const TEMPLATE = `
   <ul>${PARTS.map(([k, label]) => `<li>${label} <b data-pct="${k}"></b></li>`).join('')}<li class="hud-blood" data-id="blood"></li></ul>
 </aside>`;
 
-/** actions: { press(code), parry(), gamble() }. Retorna a função de render. */
+/** actions: { press(code), parry(), gamble(), item(id), begin(), enter(id), proceed(), end() }. Retorna a função de render. */
 export function initHud(state, actions) {
   const hud = document.createElement('div');
   hud.className = 'hud';
@@ -54,6 +56,7 @@ export function initHud(state, actions) {
   const ui = Object.fromEntries([...hud.querySelectorAll('[data-id]')].map((n) => [n.dataset.id, n]));
   const q = (selector) => hud.querySelector(selector);
   const renderQte = initQteView(state, actions);
+  const renderTower = initTowerView(state, actions);
   let railSignature = '';
   let logSignature = '';
 
@@ -145,7 +148,8 @@ export function initHud(state, actions) {
 
   return function renderHud() {
     renderQte();
-    const visible = state.mode === 'COMBAT' && Boolean(state.enemy);
+    renderTower();
+    const visible = state.mode === 'COMBAT' && Boolean(state.enemy) && !isResting(state);
     hud.hidden = !visible;
     root.classList.toggle('is-paranoid', visible && state.player.mentalState === 'paranoico');
     if (!visible) return;

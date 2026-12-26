@@ -17,7 +17,7 @@ Checklist de fases (20 no total).
 - [x] Fase 13/20 — `src/view/hudView.js` e `src/view/qteView.js`: HUD de combate (trilho de habilidades, barras, topo com HP global e metragem, silhueta SVG, log), anel QTE e aposta de sangue; `css/style.css` e ligação em `src/main.js`. Itens Z/X/C só exibidos (uso ainda pendente); HELP apenas pausa
 - [x] Fase 14/20 — `src/data/items.js` (consumíveis Z/X/C/B, enxerto inicial, `getItem`, `getGraftBonuses`); `useItemInCombat` e `finalizeCombatVictory` em `src/systems/combat.js`; `graftBonus` delega para `getGraftBonuses`; teclas Z/X/C e botões do HUD em `src/main.js` e `src/view/hudView.js`; enxerto equipado em `src/state.js`. `combat.js` com 291 linhas (acima do limite de 250)
 - [x] Fase 15/20 — `src/systems/stress.js` (`addStress`, reexportado por `combat.js`): Resolve Check (paranoia ou fúria lúcida), infarto com sobrevivência única, `false_miss` com +10 de estresse e golpe pleno; banner em `src/view/hudView.js` e micro-tremor em `css/effects.css`. Itens e vitória movidos para `src/systems/combatItems.js` (`combat.js` abaixo de 250 linhas)
-- [ ] Fase 16/20
+- [x] Fase 16/20 — `src/systems/tower.js` (escala abissal, portais, salas, custo da escada, marcos) e `src/view/towerView.js` + `css/tower.css` (arcos, cartões, minimapa); `getBackgroundForState` em `src/view/background.js` (reexportado por `stageView.js`); ligação em `hudView.js` e `main.js`. `ALTAR` e `ABYSS_EVENT` ainda são cartões sem efeito; fundos em `.jpg`
 - [ ] Fase 17/20
 - [ ] Fase 18/20
 - [ ] Fase 19/20
