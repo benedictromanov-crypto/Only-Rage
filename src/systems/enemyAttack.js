@@ -8,6 +8,22 @@ const GAMBLE_TIME = 0.65;
 const GAMBLE_STRESS = 15;
 const GUARD_FACTOR = 0.55;
 const PARRY_FACTOR = 0.25;
+const ADVANTAGE_FACTOR = 1.3;
+const SEVERED_EXCESS_FACTOR = 1.3;
+const LOW_VIGOR = 35;
+const HIGH_STRESS = 100;
+const BLEED_DPS = 1.5;
+const BLEED_LOG_EVERY = 2.5;
+const LIMB_NAMES = {
+  eye: 'OLHO', rightArm: 'BRAÇO DIREITO', leftArm: 'BRAÇO ESQUERDO', legs: 'PERNAS',
+};
+
+const ADVANTAGE = {
+  guarding: (p) => p.guarding,
+  bleeding: (p) => p.bleeding > 0,
+  low_vigor: (p) => p.vigor < LOW_VIGOR,
+  high_stress: (p) => p.estresse >= HIGH_STRESS,
+};
 
 // enxertos ainda sem dados: soma 0 até a fase deles
 export const graftBonus = (player, stat) => Object.values(player.grafts)
@@ -29,6 +45,82 @@ function checkDeath(state, fx) {
   state.combat.submode = 'DEATH';
   fx?.onPlayerDeath?.(cause);
   return true;
+}
+
+function severPlayerLimb(state, key, fx) {
+  const { player } = state;
+  player.limbs[key].status = 'severed';
+  player.bleeding += 1;
+  addStressRaw(player, 24);
+  state.hitstopTimer = 0.07;
+  state.slowMoTimer = 0.45;
+  state.redPaletteTimer = 0.65;
+  addLog(state, `DECEPADO: ${LIMB_NAMES[key]}!`);
+  if (player.limbs.leftArm.status === 'severed' && player.limbs.rightArm.status === 'severed') {
+    player.guarding = false;
+    player.guardTimer = 0;
+  }
+  fx?.onPlayerLimbSevered?.(key);
+}
+
+/** true = o membro foi decepado neste golpe. */
+function damageLimb(state, key, mutilationRisk, fx) {
+  const { player } = state;
+  const limb = player.limbs[key];
+  const loss = (28 + Math.random() * 24) * (0.6 + mutilationRisk) * (player.guarding ? 0.5 : 1);
+  const grafted = limb.status === 'grafted';
+  limb.integrity = Math.max(grafted ? 1 : 0, Math.round(limb.integrity - loss));
+  if (grafted) return false; // enxerto não cai
+  if (limb.integrity === 0) {
+    severPlayerLimb(state, key, fx);
+    return true;
+  }
+  if (limb.integrity <= 60 && limb.status === 'intact') {
+    limb.status = 'wounded';
+    player.bleeding += 1;
+    addStressRaw(player, 10);
+    addLog(state, `FERIDO: ${LIMB_NAMES[key]}!`);
+  }
+  return false;
+}
+
+/** blockOutcome: 'none' (não aparado) | 'normal' | 'critical'. */
+export function applyEnemyHit(state, enemySkill, blockOutcome, fx) {
+  const { player } = state;
+  // condições avaliadas antes de o golpe alterar o jogador
+  let damage = enemySkill.dano * (ADVANTAGE[enemySkill.advantageousVs]?.(player) ? ADVANTAGE_FACTOR : 1);
+
+  if (blockOutcome !== 'none') {
+    const oneArm = player.limbs.leftArm.status === 'severed' && !player.grafts.leftArm;
+    if (blockOutcome === 'normal' || oneArm) hurt(player, damage * PARRY_FACTOR);
+    return { isSever: false };
+  }
+
+  const key = enemySkill.targetPlayerLimb;
+  const limb = player.limbs[key];
+  if (player.guarding) damage *= GUARD_FACTOR;
+  addStressRaw(player, enemySkill.estresse);
+  let isSever = false;
+  if (limb?.status === 'severed') {
+    damage *= SEVERED_EXCESS_FACTOR;
+    player.bleeding += 1;
+  } else if (limb) {
+    isSever = damageLimb(state, key, enemySkill.mutilationRisk, fx);
+  }
+  hurt(player, damage);
+  return { isSever };
+}
+
+export function updateBleeding(state, gameDt, fx) {
+  const { player } = state;
+  if (!(player.bleeding > 0) || gameDt <= 0) return;
+  player.hp = Math.max(0, player.hp - player.bleeding * BLEED_DPS * gameDt);
+  player.bleedTickAccum += gameDt;
+  if (player.bleedTickAccum >= BLEED_LOG_EVERY) {
+    player.bleedTickAccum -= BLEED_LOG_EVERY;
+    addLog(state, `SANGRANDO! (-${Math.round(player.bleeding * BLEED_DPS * BLEED_LOG_EVERY)} HP)`);
+  }
+  checkDeath(state, fx);
 }
 
 export function openParryQTE(state) {
@@ -54,10 +146,9 @@ export function startEnemyAttack(state, fx) {
   const skill = combat.pendingEnemySkill;
   combat.submode = 'ENEMY_ATTACK_ANIM';
   const impact = () => {
-    hurt(player, skill.dano * (player.guarding ? GUARD_FACTOR : 1));
-    addStressRaw(player, skill.estresse);
+    const hit = applyEnemyHit(state, skill, 'none', fx);
     checkDeath(state, fx);
-    return {};
+    return hit;
   };
   const done = () => {
     if (state.mode === 'COMBAT') combat.submode = 'ACTIVE';
@@ -85,18 +176,15 @@ export function resolveParryResult(state, result, fx) {
     startEnemyAttack(state, fx);
     return;
   }
-  const { dano } = combat.pendingEnemySkill;
   combat.submode = 'ACTIVE';
+  applyEnemyHit(state, combat.pendingEnemySkill, result, fx);
   if (result === 'critical') {
-    const oneArm = player.limbs.leftArm.status === 'severed' && !player.grafts.leftArm;
-    if (oneArm) hurt(player, dano * PARRY_FACTOR);
     player.atb = clamp(0, 100, player.atb + 35);
     addStressRaw(player, -10);
     state.slowMoTimer = 0.18;
     state.hitstopTimer = 0.055;
     addLog(state, 'APARO PERFEITO!');
   } else {
-    hurt(player, dano * PARRY_FACTOR);
     addLog(state, 'APARADO!');
   }
   fx?.onParry?.(result);

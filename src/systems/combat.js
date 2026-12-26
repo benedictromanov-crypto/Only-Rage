@@ -7,9 +7,10 @@ import { clamp, addLog } from '../state.js';
 import { rollParryQTE } from './qte.js';
 import {
   graftBonus, addStressRaw, openParryQTE, openBloodGamble, startEnemyAttack, updateEnemyAttack,
+  updateBleeding,
 } from './enemyAttack.js';
 
-export { triggerBloodGamble, pressParry } from './enemyAttack.js';
+export { triggerBloodGamble, pressParry, applyEnemyHit } from './enemyAttack.js';
 
 const ATB_MAX = 100;
 const TELEGRAPH_AT = 75;
@@ -110,6 +111,8 @@ export function updateCombat(state, gameDt, rawDt, fx) {
     combat.resolveBanner.timer -= rawDt;
     if (combat.resolveBanner.timer <= 0) combat.resolveBanner = null;
   }
+  if (combat.submode !== 'VICTORY') updateBleeding(state, gameDt, fx);
+  if (state.mode !== 'COMBAT') return; // morreu sangrando
   if (combat.submode !== 'ACTIVE') {
     updateEnemyAttack(state, rawDt, fx);
     return;
@@ -135,6 +138,9 @@ export function triggerPlayerSkill(state, skillId, fx) {
     return true;
   }
 
+  // sem os dois braços, só a Cabeçada
+  if (isSevered(player, 'leftArm') && isSevered(player, 'rightArm')
+    && skillId !== 'cabecada_desesperada') return false;
   const skill = getAvailableAttackSkills(player).find((s) => s.id === skillId);
   if (!skill || player.vigor < skill.vigorCost) return false;
   player.atb = 0;

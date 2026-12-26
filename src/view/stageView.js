@@ -100,6 +100,12 @@ export function renderPenitentHands(state) {
   }));
 }
 
+/** Troca o viewmodel no mesmo instante da decepação. */
+export function triggerPlayerSeverFX(state) {
+  renderPenitentHands(state);
+  triggerFlash('dark');
+}
+
 export function setPenitentHandsVisible(visible) {
   penitentLayer.classList.toggle('hands-hidden', !visible);
 }
@@ -221,8 +227,8 @@ export function startEnemyAttackChoreo(skill, onImpact, onComplete) {
     playCanvasStrike(skill.canvasAnim, x, y, hit);
     if (hit.miss) return;
     triggerShake('heavy');
-    triggerFlash('red');
-    spawnCanvasBlood(x, y, 60, 1.2);
+    if (!hit.isSever) triggerFlash('red');
+    spawnCanvasBlood(x, y, hit.isSever ? 100 : 60, hit.isSever ? 1.5 : 1.2);
   };
   return runChoreo([
     { dur: 0.18, to: lunge, end: impact },

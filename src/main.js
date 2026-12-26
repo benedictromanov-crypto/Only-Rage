@@ -2,7 +2,7 @@ import { createInitialState } from './state.js';
 import {
   setBackground, updateTorchOverlay, renderPenitentHands, renderTraumaOverlays, syncEnemyVisuals,
   updateCameraChoreo, resetCameraChoreo, startPlayerAttackChoreo, startEnemyAttackChoreo,
-  triggerLimbSeverFX, triggerFlash,
+  triggerLimbSeverFX, triggerFlash, triggerPlayerSeverFX,
 } from './view/stageView.js';
 import {
   updateCombat, triggerPlayerSkill, executePlayerSkillImpact, triggerBloodGamble, pressParry,
@@ -47,6 +47,12 @@ const combatFx = {
   },
   onEnemyLimbSevered(limbKey, limb) {
     triggerLimbSeverFX(limbKey, limb);
+  },
+  onPlayerLimbSevered() {
+    triggerPlayerSeverFX(state);
+  },
+  onPlayerDeath() {
+    triggerFlash('dark');
   },
   // tela de loot/vitória: fase futura; aqui só encerra o ATB
   onCombatVictory() {
