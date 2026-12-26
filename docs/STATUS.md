@@ -12,7 +12,7 @@ Checklist de fases (20 no total).
 - [x] Fase 8/20 — Coreografia em 1ª pessoa (`src/view/stageView.js`): dash, impacto, hold em `gameDt`, recuo, ataque inimigo e `resetCameraChoreo`; `updateCameraChoreo` no loop de `src/main.js`
 - [x] Fase 9/20 — `src/systems/combat.js`: motor ATB, telegrafia, guarda e habilidades (callbacks `fx`); Q/W/E/R/Espaço em `src/main.js`
 - [x] Fase 10/20 — `executePlayerSkillImpact` em `src/systems/combat.js`: precisão, eficácia, escudo, decepação com paleta vermelha, stagger e fase 2 do chefe; ligação em `src/main.js`
-- [ ] Fase 11/20
+- [x] Fase 11/20 — `src/systems/qte.js` (rolagem de aparo e QTE de volta única) e `src/systems/enemyAttack.js` (aposta de sangue `B`, resultado do aparo, dano do golpe); ligação em `src/systems/combat.js` e `src/main.js`. Visual do QTE e da aposta ainda pendente
 - [ ] Fase 12/20
 - [ ] Fase 13/20
 - [ ] Fase 14/20

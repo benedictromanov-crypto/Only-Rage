@@ -16,6 +16,7 @@ src/data/items.js
 src/data/events.js
 src/systems/combat.js
 src/systems/qte.js
+src/systems/enemyAttack.js
 src/systems/tower.js
 src/view/stageView.js
 src/view/enemyStage.js

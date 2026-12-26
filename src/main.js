@@ -2,12 +2,16 @@ import { createInitialState } from './state.js';
 import {
   setBackground, updateTorchOverlay, renderPenitentHands, renderTraumaOverlays, syncEnemyVisuals,
   updateCameraChoreo, resetCameraChoreo, startPlayerAttackChoreo, startEnemyAttackChoreo,
-  triggerLimbSeverFX,
+  triggerLimbSeverFX, triggerFlash,
 } from './view/stageView.js';
-import { updateCombat, triggerPlayerSkill, executePlayerSkillImpact } from './systems/combat.js';
+import {
+  updateCombat, triggerPlayerSkill, executePlayerSkillImpact, triggerBloodGamble, pressParry,
+} from './systems/combat.js';
 import { getAvailableAttackSkills, BLOCK_SKILL_ID } from './data/skills.js';
 import { initHitboxDebug } from './view/hitboxDebug.js';
-import { initAttackCanvas, updateAndDrawAttackCanvas } from './view/attackCanvas.js';
+import {
+  initAttackCanvas, updateAndDrawAttackCanvas, playCanvasStrike,
+} from './view/attackCanvas.js';
 
 const MAX_DT = 0.05;
 const SLOWMO_SCALE = 0.22;
@@ -48,8 +52,13 @@ const combatFx = {
   onCombatVictory() {
     state.combat.submode = 'VICTORY';
   },
-  onEnemyAttack(skill) {
-    startEnemyAttackChoreo(skill);
+  onEnemyAttack(skill, impact, done) {
+    return startEnemyAttackChoreo(skill, impact, done);
+  },
+  onParry(result) {
+    if (result !== 'critical') return;
+    triggerFlash('white');
+    playCanvasStrike('parry_spark', undefined, undefined, { isCrit: true }); // centro da tela
   },
 };
 
@@ -111,6 +120,14 @@ function selectLimb(key) {
 
 function useSkillByKey(code) {
   if (state.modal !== null) return;
+  if (code === 'KeyB') {
+    triggerBloodGamble(state, combatFx);
+    return;
+  }
+  if (code === 'Space') {
+    if (pressParry(state, combatFx)) return;
+    if (state.qte?.justFinishedGuard > 0) return; // toque atrasado não vira bloqueio
+  }
   const key = SKILL_KEYS[code];
   const id = code === 'Space'
     ? BLOCK_SKILL_ID

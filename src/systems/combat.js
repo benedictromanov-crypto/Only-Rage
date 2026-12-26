@@ -4,13 +4,18 @@ import {
   PLAYER_SKILLS, BLOCK_SKILL_ID, getAvailableAttackSkills, getSkillEffectiveness,
 } from '../data/skills.js';
 import { clamp, addLog } from '../state.js';
+import { rollParryQTE } from './qte.js';
+import {
+  graftBonus, addStressRaw, openParryQTE, openBloodGamble, startEnemyAttack, updateEnemyAttack,
+} from './enemyAttack.js';
+
+export { triggerBloodGamble, pressParry } from './enemyAttack.js';
 
 const ATB_MAX = 100;
 const TELEGRAPH_AT = 75;
 const START_ATB = 30;
 const VIGOR_REGEN = 6.5;
 const MISS_ATB_BONUS = 8;
-const STRESS_MAX = 200;
 
 const FALLBACK_SKILL = {
   id: 'investida_coto',
@@ -38,6 +43,7 @@ export function startCombat(state, enemyId, stratum = 0, fx) {
   state.slowMoTimer = 0;
   state.redPaletteTimer = 0;
   state.hitstopTimer = 0;
+  state.qte = null;
   state.combat = {
     submode: 'ACTIVE',
     severedLoot: [],
@@ -55,10 +61,12 @@ function pickEnemySkill(enemy) {
   return usable.length ? usable[Math.floor(Math.random() * usable.length)] : FALLBACK_SKILL;
 }
 
-/** Gancho da resolução do ataque inimigo (dano/QTE: fase futura). */
+/** Aparo por sorte; falhou em golpe grave: aposta de sangue; senão, o golpe vem. */
 export function resolveEnemyAttackInit(state, skill, fx) {
   state.combat.pendingEnemySkill = skill;
-  fx?.onEnemyAttack?.(skill);
+  const parry = rollParryQTE(state, skill, graftBonus(state.player, 'blockBonus'));
+  if (parry.triggered) openParryQTE(state);
+  else if (!openBloodGamble(state, skill)) startEnemyAttack(state, fx);
 }
 
 function updatePlayer(state, gameDt) {
@@ -102,7 +110,10 @@ export function updateCombat(state, gameDt, rawDt, fx) {
     combat.resolveBanner.timer -= rawDt;
     if (combat.resolveBanner.timer <= 0) combat.resolveBanner = null;
   }
-  if (combat.submode !== 'ACTIVE') return;
+  if (combat.submode !== 'ACTIVE') {
+    updateEnemyAttack(state, rawDt, fx);
+    return;
+  }
   updatePlayer(state, gameDt);
   updateEnemy(state, gameDt, fx);
 }
@@ -134,14 +145,6 @@ export function triggerPlayerSkill(state, skillId, fx) {
   fx?.onStartPlayerAttack?.(enemy.selectedLimb, skill);
   return true;
 }
-
-// enxertos ainda sem dados: soma 0 até a fase deles
-const graftBonus = (player, stat) => Object.values(player.grafts)
-  .reduce((sum, g) => sum + (g?.[stat] ?? 0), 0);
-
-const addStressRaw = (player, amount) => { // Fase 15: trocar por addStress
-  player.estresse = clamp(0, STRESS_MAX, player.estresse + amount);
-};
 
 function shieldFactor(enemy, targetKey, skill) {
   const shield = Object.values(enemy.limbs).find((m) => m.protectsLimb === targetKey && !m.severed);
