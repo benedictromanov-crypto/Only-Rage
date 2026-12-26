@@ -1,0 +1,24 @@
+# Only Rage — Status
+
+Checklist de fases (20 no total).
+
+- [x] Fase 1/20 — Docs base: `GDD.md`, `ARCHITECTURE.md`, `ASSETS.md`, `STATUS.md`
+- [ ] Fase 2/20
+- [ ] Fase 3/20
+- [ ] Fase 4/20
+- [ ] Fase 5/20
+- [ ] Fase 6/20
+- [ ] Fase 7/20
+- [ ] Fase 8/20
+- [ ] Fase 9/20
+- [ ] Fase 10/20
+- [ ] Fase 11/20
+- [ ] Fase 12/20
+- [ ] Fase 13/20
+- [ ] Fase 14/20
+- [ ] Fase 15/20
+- [ ] Fase 16/20
+- [ ] Fase 17/20
+- [ ] Fase 18/20
+- [ ] Fase 19/20
+- [ ] Fase 20/20
