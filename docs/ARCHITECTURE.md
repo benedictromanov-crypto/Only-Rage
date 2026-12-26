@@ -21,6 +21,7 @@ src/view/stageView.js
 src/view/enemyStage.js
 src/view/hitboxDebug.js
 src/view/attackCanvas.js
+src/view/canvasBlood.js
 src/view/hudView.js
 src/audio/synth.js
 ```
