@@ -12,9 +12,9 @@ Checklist de fases (20 no total).
 - [x] Fase 8/20 — Coreografia em 1ª pessoa (`src/view/stageView.js`): dash, impacto, hold em `gameDt`, recuo, ataque inimigo e `resetCameraChoreo`; `updateCameraChoreo` no loop de `src/main.js`
 - [x] Fase 9/20 — `src/systems/combat.js`: motor ATB, telegrafia, guarda e habilidades (callbacks `fx`); Q/W/E/R/Espaço em `src/main.js`
 - [x] Fase 10/20 — `executePlayerSkillImpact` em `src/systems/combat.js`: precisão, eficácia, escudo, decepação com paleta vermelha, stagger e fase 2 do chefe; ligação em `src/main.js`
-- [x] Fase 11/20 — `src/systems/qte.js` (rolagem de aparo e QTE de volta única) e `src/systems/enemyAttack.js` (aposta de sangue `B`, resultado do aparo, dano do golpe); ligação em `src/systems/combat.js` e `src/main.js`. Visual do QTE e da aposta ainda pendente
+- [x] Fase 11/20 — `src/systems/qte.js` (rolagem de aparo e QTE de volta única) e `src/systems/enemyAttack.js` (aposta de sangue `B`, resultado do aparo, dano do golpe); ligação em `src/systems/combat.js` e `src/main.js`.
 - [x] Fase 12/20 — `applyEnemyHit` em `src/systems/enemyAttack.js`: vantagem, integridade e desmembramento do jogador; sangramento em `updateCombat`; ligação em `src/main.js` e `src/view/stageView.js`
-- [ ] Fase 13/20
+- [x] Fase 13/20 — `src/view/hudView.js` e `src/view/qteView.js`: HUD de combate (trilho de habilidades, barras, topo com HP global e metragem, silhueta SVG, log), anel QTE e aposta de sangue; `css/style.css` e ligação em `src/main.js`. Itens Z/X/C só exibidos (uso ainda pendente); HELP apenas pausa
 - [ ] Fase 14/20
 - [ ] Fase 15/20
 - [ ] Fase 16/20

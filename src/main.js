@@ -9,6 +9,7 @@ import {
 } from './systems/combat.js';
 import { getAvailableAttackSkills, BLOCK_SKILL_ID } from './data/skills.js';
 import { initHitboxDebug } from './view/hitboxDebug.js';
+import { initHud } from './view/hudView.js';
 import {
   initAttackCanvas, updateAndDrawAttackCanvas, playCanvasStrike,
 } from './view/attackCanvas.js';
@@ -100,6 +101,7 @@ function render(now, gameDt) {
   renderTraumaOverlays(state);
   syncEnemyVisuals(state);
   updateAndDrawAttackCanvas(gameDt);
+  renderHud();
 }
 
 function frame(now) {
@@ -149,10 +151,17 @@ function onKeyDown(e) {
     return;
   }
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Escape' && state.modal === 'HELP') state.modal = null;
   const digit = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
   if (digit) selectLimb(LIMB_BY_DIGIT[digit[1] - 1]);
   else useSkillByKey(e.code);
 }
+
+const renderHud = initHud(state, {
+  press: useSkillByKey,
+  parry: () => pressParry(state, combatFx),
+  gamble: () => triggerBloodGamble(state, combatFx),
+});
 
 document.addEventListener('visibilitychange', () => { lastTime = performance.now(); });
 window.addEventListener('keydown', onKeyDown);

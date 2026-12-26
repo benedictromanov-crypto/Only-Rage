@@ -25,6 +25,7 @@ src/view/hitboxDebug.js
 src/view/attackCanvas.js
 src/view/canvasBlood.js
 src/view/hudView.js
+src/view/qteView.js
 src/audio/synth.js
 ```
 
